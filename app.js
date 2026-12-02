@@ -38,6 +38,7 @@ function thumb(f, e, list) {
   b.append(m);
   return b;
 }
+const FAMILY = { robi: 'От твоя любящ син Роби', stefi: 'От твоята любяща дъщеря Стефи', rumen: 'От твоя любящ съпруг Румен' };
 const CAT = { photo: 'Снимки', video: 'Видеа', link: 'Линкове', text: 'Текст', wisdom: 'Мъдрости' };
 const ASK = { learned: 'На какво ме научи', helped: 'С какво ми помогна', remember: 'Какво ще запомня' };
 function anchor(e) { const a = el('a', 'link', e.link); a.href = e.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; }
@@ -175,5 +176,9 @@ if ($('#stories')) {
     $('#links').hidden = !$('#linkList').children.length;
   };
   load();
+  steady('/api/letters').then(d => {
+    for (const k in FAMILY) if (d[k]) { const a = el('article', 'family-letter'); a.append(el('p', 'say', d[k]), el('b', '', FAMILY[k])); $('#letters').append(a); }
+    $('#family').hidden = !$('#letters').children.length;
+  }, () => {});
   document.querySelectorAll('[data-send]').forEach(f => bindForm(f, s => { if (s === 'approved') load(); }));
 }

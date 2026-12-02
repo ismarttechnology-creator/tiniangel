@@ -81,3 +81,9 @@ nav .links a{display:grid;place-items:center;min-height:58px;text-align:center}
 .note-card img{display:block;width:100%;height:auto;border-radius:3px}
 .note-card .letter{margin:0;padding:0;border:0;max-width:none;font-size:27px;line-height:1.5}
 @media(max-width:760px){.note-card{grid-template-columns:1fr;gap:26px}.note-card img{border-radius:14px}.note-card .letter{margin:0;font-size:22px;text-align:center}}
+.note-card .letter{text-wrap:balance}.words p{font:21px/1.55 Georgia,serif;margin:0 0 18px;text-wrap:balance}.words .lead-word{font-size:40px;line-height:1.15}.words strong{font-weight:400;font-style:italic;font-size:1.12em}
+.note-card{align-items:start}.note-card>img{grid-column:1;grid-row:1}.note-card .words{grid-column:2}
+.note-card .letter{grid-column:1/-1;max-width:820px;margin:0 auto;text-align:center}
+#letters{max-width:820px;margin:auto}.family-letter{padding:34px 0;border-top:1px solid var(--line);text-align:center}.family-letter:first-child{border:0;padding-top:0}
+#famForms form{margin-bottom:26px}
+@media(max-width:760px){.note-card .words{grid-column:1;grid-row:2;text-align:center}.note-card .letter{text-wrap:balance}.words p{font-size:20px}.words p:not(.lead-word) br{display:none}.words strong{display:block;margin-top:8px}}

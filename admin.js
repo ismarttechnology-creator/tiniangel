@@ -1,9 +1,27 @@
-let tab = 'pending';
+let tab = 'pending', lettersReady = false;
+async function letters() {
+  if (lettersReady) return;
+  let d; try { d = await call('/api/letters'); } catch { return; }
+  if (lettersReady) return;
+  lettersReady = true;
+  for (const k in FAMILY) {
+    const f = el('form'), l = el('label', '', FAMILY[k]), t = el('textarea'), b = el('button', 'btn', 'Запази'), m = el('p', 'msg');
+    t.maxLength = 8000; t.value = d[k] || ''; m.setAttribute('role', 'status'); l.append(t); f.append(l, m, b);
+    f.onsubmit = async ev => {
+      ev.preventDefault(); b.disabled = true; m.className = 'msg'; m.textContent = 'Запазваме…';
+      try { await call('/api/admin/letters/' + k, { method: 'POST', headers: auth(), body: JSON.stringify({ text: t.value }) }); m.textContent = t.value.trim() ? 'Запазено. Вече е на сайта.' : 'Запазено. Полето е празно и не се показва.'; }
+      catch (x) { m.className = 'msg err'; m.textContent = x.status === 401 ? 'Влез отново с паролата. Първо копирай текста си.' : x.message; }
+      b.disabled = false;
+    };
+    $('#famForms').append(f);
+  }
+}
 const auth = () => ({ authorization: 'Bearer ' + admin(), 'content-type': 'application/json' });
 const LABEL = { approved: 'Одобри', hidden: 'Скрий' };
 async function show() {
   $('#login').hidden = !!admin(); $('#panel').hidden = !admin();
   if (!admin()) return;
+  letters();
   document.querySelectorAll('[data-s]').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === tab));
   $('#state').hidden = false; $('#state').textContent = 'Зареждане…'; $('#wall').replaceChildren();
   const want = tab;

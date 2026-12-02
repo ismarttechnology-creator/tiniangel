@@ -1,9 +1,9 @@
-<!doctype html><html lang="bg"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><link rel="stylesheet" href="style.css?v=11">
+<!doctype html><html lang="bg"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><link rel="stylesheet" href="style.css?v=12">
 <title>За семейството</title></head><body>
 <main class="admin"><h2>За семейството</h2>
 <form id="login" style="max-width:420px;margin:auto"><label>Семейна парола<input type="password" name="password" required autocomplete="current-password"></label><p id="msg" class="msg err" role="alert"></p><button class="btn">Вход</button></form>
 <div id="panel" hidden><p class="center">Докато сте влезли тук, вашите качвания на <a href="./">главната страница</a> се публикуват веднага.</p>
-<h3>Качи нещо ново</h3><div class="tabs" id="cats"></div>
+<h3>Послания от семейството</h3><p class="note">Посланието излиза на сайта, щом го запазиш. Празно поле не се показва.</p><div id="famForms"></div><h3>Качи нещо ново</h3><div class="tabs" id="cats"></div>
 <form id="add" data-category="photo"><label>Кой го качва<input name="name" maxlength="80" required></label><label>Връзка с Тини <small>по желание</small><input name="relation" maxlength="80"></label>
 <label id="fLink" hidden>Линк<input name="link" type="url" placeholder="https://"></label><label id="fDesc">Описание <small>по желание</small><input name="description" maxlength="500"></label>
 <label><span id="tLabel"></span><textarea name="text" maxlength="6000"></textarea></label>
@@ -11,4 +11,4 @@
 <h3>Качено досега</h3><label>Категория<select id="filter"><option value="">Всички</option></select></label><div class="tabs"><button class="btn ghost" data-s="pending">Чакат одобрение</button><button class="btn ghost" data-s="approved">На сайта</button><button class="btn ghost" data-s="hidden">Скрити</button></div>
 <p id="state" class="empty"></p><div id="wall" class="wall"></div><p class="center"><button id="out" class="btn ghost">Изход</button></p></div></main>
 <dialog id="view" class="view" aria-label="Преглед"><div id="stage"></div><p id="cap"></p><button id="prev" aria-label="Предишна">‹</button><button id="next" aria-label="Следваща">›</button><button id="shut">Затвори</button></dialog>
-<script src="config.js"></script><script src="app.js?v=11"></script><script src="admin.js?v=11"></script></body></html>
+<script src="config.js"></script><script src="app.js?v=12"></script><script src="admin.js?v=12"></script></body></html>
