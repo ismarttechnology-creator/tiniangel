@@ -76,3 +76,4 @@ nav .links a{display:grid;place-items:center;min-height:58px;text-align:center}
 .sound{bottom:calc(72px + env(safe-area-inset-bottom))}
 .section,.music{scroll-margin-top:0}.quote{padding:8px 0;font-size:25px}
 }
+#player{width:100%;margin-top:14px}
