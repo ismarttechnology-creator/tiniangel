@@ -1,0 +1,56 @@
+let tab = 'pending';
+const auth = () => ({ authorization: 'Bearer ' + admin(), 'content-type': 'application/json' });
+const LABEL = { approved: 'Одобри', hidden: 'Скрий' };
+async function show() {
+  $('#login').hidden = !!admin(); $('#panel').hidden = !admin();
+  if (!admin()) return;
+  document.querySelectorAll('[data-s]').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === tab));
+  $('#state').hidden = false; $('#state').textContent = 'Зареждане…'; $('#wall').replaceChildren();
+  const want = tab;
+  try {
+    const d = await call('/api/admin/entries?status=' + want, { headers: auth() });
+    if (want !== tab) return;
+    const list = d.entries.filter(e => !$('#filter').value || e.category === $('#filter').value);
+    $('#state').hidden = !!list.length; $('#state').textContent = 'Тук няма нищо.';
+    for (const e of list) {
+      const c = card(e), r = el('div', 'acts row');
+      for (const s of ['approved', 'hidden']) if (s !== e.status) {
+        const b = el('button', s === 'approved' ? 'btn' : 'btn ghost', LABEL[s]);
+        b.onclick = async () => {
+          b.disabled = true;
+          try { await call('/api/admin/entries/' + e.id, { method: 'POST', headers: auth(), body: JSON.stringify({ status: s }) }); c.remove(); if (!$('#wall').children.length) show(); }
+          catch (x) { b.disabled = false; alert(x.message); }
+        };
+        r.append(b);
+      }
+      c.append(r); $('#wall').append(c);
+    }
+  } catch (e) {
+    if (e.status === 401) { localStorage.removeItem('family'); show(); }
+    $('#state').textContent = e.message;
+  }
+}
+document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { tab = b.dataset.s; show(); });
+$('#out').onclick = () => { localStorage.removeItem('family'); show(); };
+$('#login').onsubmit = async e => {
+  e.preventDefault(); $('#msg').textContent = '';
+  try {
+    const d = await call('/api/admin/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: new FormData(e.target).get('password') }) });
+    localStorage.setItem('family', d.token); e.target.reset(); show();
+  } catch (x) { $('#msg').textContent = x.message; }
+};
+const TEXT = { photo: 'Послание', video: 'Послание', link: 'Послание', text: 'Текст', wisdom: 'Мъдрост от Тинчето' };
+function pickCat(c) {
+  $('#add').dataset.category = c;
+  document.querySelectorAll('#cats button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === c));
+  $('#fLink').hidden = c !== 'link'; $('#fAsk').hidden = c !== 'wisdom'; $('#fFiles').hidden = c !== 'photo' && c !== 'video'; $('#fDesc').hidden = c === 'wisdom';
+  $('#tLabel').textContent = TEXT[c];
+}
+for (const c in CAT) {
+  const b = el('button', 'btn ghost', CAT[c]); b.type = 'button'; b.dataset.c = c; b.onclick = () => { if (!uploading) pickCat(c); }; $('#cats').append(b);
+  const o = el('option', '', CAT[c]); o.value = c; $('#filter').append(o);
+}
+$('#filter').onchange = show;
+bindForm($('#add'), () => show());
+pickCat('photo');
+show();
