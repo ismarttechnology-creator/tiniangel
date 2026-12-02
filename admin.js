@@ -47,6 +47,7 @@ function pickCat(c) {
   $('#tLabel').textContent = TEXT[c];
 }
 for (const c in CAT) {
+  if (c === 'wisdom') continue; // hidden for now, with the public section
   const b = el('button', 'btn ghost', CAT[c]); b.type = 'button'; b.dataset.c = c; b.onclick = () => { if (!uploading) pickCat(c); }; $('#cats').append(b);
   const o = el('option', '', CAT[c]); o.value = c; $('#filter').append(o);
 }
