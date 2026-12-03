@@ -1,2 +1,6 @@
+User-agent: facebookexternalhit
+Allow: /film
+Disallow: /
+
 User-agent: *
 Disallow: /

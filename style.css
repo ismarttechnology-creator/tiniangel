@@ -93,3 +93,4 @@ nav .links a{display:grid;place-items:center;min-height:58px;text-align:center}
 .qa{font:600 14px/1.4 system-ui,sans-serif!important;color:var(--muted);margin:16px 0 2px!important}.by .ans{margin:0;color:var(--ink);font-size:17px}.by .qa,.by .ans{width:100%;flex-basis:100%}.by{flex-wrap:wrap}.family-letter h3{margin:0 0 18px}
 
 .family-letter .pics{max-width:640px;margin:20px auto}.family-letter b{display:block}
+.sharefilm{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:14px}.sharefilm .button{border:1px solid var(--ink)}.sharefilm [hidden]{display:none!important}
