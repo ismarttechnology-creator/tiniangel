@@ -42,7 +42,8 @@ const FAMILY = { robi: 'От твоя любящ син Роби', stefi: 'От 
 const CAT = { photo: 'Снимки', video: 'Видеа', link: 'Линкове', text: 'Текст', wisdom: 'Мъдрости' };
 const ASK = { learned: 'На какво ме научи', helped: 'С какво ми помогна', remember: 'Какво ще запомня' };
 function anchor(e) { const a = el('a', 'link', e.link); a.href = e.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; }
-function byline(e) { const b = el('div', 'by'); b.append(el('b', '', e.name), el('span', '', [e.relation, when(e)].filter(Boolean).join(' · '))); return b; }
+const Q_REL = 'Откъде познаваш Тини?', Q_TEXT = 'Твоят спомен за Тини';
+function byline(e) { const b = el('div', 'by'); b.append(el('b', '', e.name), el('span', '', when(e))); if (e.relation) b.append(el('p', 'qa', Q_REL), el('p', 'ans', e.relation)); return b; }
 function answers(e, box) { for (const k in ASK) if (e[k]) box.append(el('h4', '', ASK[k]), el('p', '', e[k])); }
 function card(e) {
   const c = el('article', 'card');
@@ -50,10 +51,11 @@ function card(e) {
   const b = el('div', 'body');
   b.append(el('div', 'meta', CAT[e.category]));
   if (e.description) b.append(el('p', 'desc', e.description));
-  if (e.text) b.append(el('p', '', e.text));
+  if (e.text) b.append(el('p', 'qa', e.category === 'wisdom' ? 'Мъдрост от Тинчето' : Q_TEXT), el('p', '', e.text));
   if (e.link) b.append(anchor(e));
   answers(e, b);
-  b.append(el('div', 'who', e.name), el('div', 'meta', [e.relation, when(e)].filter(Boolean).join(' · ')));
+  b.append(el('div', 'who', e.name), el('div', 'meta', when(e)));
+  if (e.relation) b.append(el('p', 'qa', Q_REL), el('p', '', e.relation));
   c.append(b);
   return c;
 }
@@ -133,7 +135,7 @@ function bindForm(form, done) {
         }
         await steady(`/api/files/${d.files[i]}/complete`, { method: 'POST', headers: H });
       }
-      const r = await steady(`/api/entries/${d.id}/finish`, { method: 'POST', headers: admin() ? { ...H, authorization: 'Bearer ' + admin() } : H });
+      const r = await steady(`/api/entries/${d.id}/finish`, { method: 'POST', headers: form.id === 'add' && admin() ? { ...H, authorization: 'Bearer ' + admin() } : H });
       const name = data.name; form.reset(); form.elements.name.value = name; chosen = []; draw();
       say(r.status === 'approved' ? 'Готово. Вече е на сайта.' : 'Благодарим ти. Ще се появи, след като семейството го одобри.');
       if (done) done(r.status);
@@ -164,8 +166,8 @@ if ($('#stories')) {
       } else if (e.text || e.description) {
         const s = el('article', 'story');
         if (e.description) s.append(el('h3', '', e.description));
-        if (e.text) s.append(el('p', 'say', e.text));
         s.append(byline(e));
+        if (e.text) s.append(el('p', 'qa', Q_TEXT), el('p', 'say', e.text));
         if (e.files.length) { const r = el('div', 'strip'); e.files.slice(0, 4).forEach(f => r.append(thumb(f, e))); s.append(r); }
         $('#wall').append(s);
       }
@@ -177,7 +179,7 @@ if ($('#stories')) {
   };
   load();
   steady('/api/letters').then(d => {
-    for (const k in FAMILY) if (d[k]) { const a = el('article', 'family-letter'); a.append(el('p', 'say', d[k]), el('b', '', FAMILY[k])); $('#letters').append(a); }
+    for (const k in FAMILY) if (d[k]) { const a = el('article', 'family-letter'); a.append(el('h3', '', FAMILY[k]), el('p', 'say', d[k]), el('b', '', FAMILY[k])); $('#letters').append(a); }
     $('#family').hidden = !$('#letters').children.length;
   }, () => {});
   document.querySelectorAll('[data-send]').forEach(f => bindForm(f, s => { if (s === 'approved') load(); }));
