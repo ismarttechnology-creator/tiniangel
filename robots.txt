@@ -1,4 +1,6 @@
 User-agent: facebookexternalhit
+User-agent: meta-externalfetcher
+User-agent: Twitterbot
 Allow: /film
 Disallow: /
 
