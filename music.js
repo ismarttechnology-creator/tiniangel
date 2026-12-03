@@ -9,7 +9,18 @@ function stopMusic() { stopped = true; off(); song.pause(); }
 function toggleMusic() { playing ? stopMusic() : playMusic(); }
 function openMusic() { playMusic(); document.getElementById('music').scrollIntoView({ behavior: 'smooth' }); }
 const TAPS = ['click', 'touchend', 'keydown'];
-const tap = e => { if (stopped || playing || (e.target.closest && e.target.closest('#sound,#player,.music-link,video'))) return; playMusic(); };
+const tap = e => { if (stopped || playing || (e.target.closest && e.target.closest('#sound,#player,.music-link,video,#playFilm'))) return; playMusic(); };
 const off = () => TAPS.forEach(t => removeEventListener(t, tap, true));
 TAPS.forEach(t => addEventListener(t, tap, true));
 playMusic();
+
+// The film and the background song never play together.
+const movie = document.getElementById('movie');
+movie.addEventListener('play', stopMusic);
+song.addEventListener('play', () => { if (!movie.paused) stopMusic(); });
+document.getElementById('playFilm').onclick = () => {
+  stopMusic();
+  movie.play().catch(() => {});
+  if (movie.requestFullscreen) movie.requestFullscreen().catch(() => {});
+  else if (movie.webkitEnterFullscreen) movie.webkitEnterFullscreen();
+};
