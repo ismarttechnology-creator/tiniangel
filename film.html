@@ -1,0 +1,16 @@
+<!doctype html><html lang="bg"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Моята история</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+button{position:fixed;inset:0;margin:auto;width:min(80vw,520px);height:120px;font:36px Georgia,serif;color:#fff;background:#622942;border:0;border-radius:16px;cursor:pointer}
+button:focus-visible{outline:4px solid #fff}
+[hidden]{display:none!important}
+</style></head><body>
+<video id="v" controls playsinline preload="auto"></video><button id="b" autofocus>▶ Пусни филма</button>
+<script>
+const v=document.getElementById('v'),b=document.getElementById('b');
+v.src='https://tiniangel-api.tiniangel-api.workers.dev/media/film7';
+b.onclick=()=>{b.hidden=true;const p=v.play();if(p)p.catch(()=>{b.hidden=false});try{const f=document.documentElement.requestFullscreen;if(f)f.call(document.documentElement).catch(()=>{})}catch(e){}};
+v.onplay=()=>{b.hidden=true};
+</script></body></html>
