@@ -49,7 +49,7 @@ function card(e) {
   const c = el('article', 'card');
   if (e.files.length) { const p = el('div', 'pics' + (e.files.length > 1 ? ' many' : '')); e.files.forEach(f => p.append(thumb(f, e))); c.append(p); }
   const b = el('div', 'body');
-  b.append(el('div', 'meta', CAT[e.category]));
+  b.append(el('div', 'meta', e.letter ? 'Към посланието' : CAT[e.category]));
   if (e.description) b.append(el('p', 'desc', e.description));
   if (e.text) b.append(el('p', 'qa', e.category === 'wisdom' ? 'Мъдрост от Тинчето' : Q_TEXT), el('p', '', e.text));
   if (e.link) b.append(anchor(e));
@@ -93,6 +93,28 @@ async function prepare(f) {
 }
 
 
+// Only the family page sends its login; everything else waits for approval.
+async function upload(data, files, bar, say, family) {
+  const A = family && admin() ? { authorization: 'Bearer ' + admin() } : {};
+  const ready = [];
+  for (const f of files) ready.push(await prepare(f));
+  const total = ready.reduce((a, f) => a + f.blob.size, 0) || 1;
+  const d = await call('/api/entries', { method: 'POST', headers: { ...A, 'content-type': 'application/json' }, body: JSON.stringify({ ...data, files: ready.map(f => ({ type: f.type, size: f.blob.size })) }) });
+  const H = { 'x-token': d.token };
+  let sent = 0;
+  if (files.length) say('Качваме. Моля, не затваряй страницата.');
+  for (let i = 0; i < ready.length; i++) {
+    const b = ready[i].blob;
+    for (let n = 1, o = 0; o < b.size; n++, o += d.part) {
+      const piece = b.slice(o, o + d.part);
+      await steady(`/api/files/${d.files[i]}/parts/${n}`, { method: 'PUT', headers: H, body: piece });
+      sent += piece.size; bar.value = sent / total;
+    }
+    await steady(`/api/files/${d.files[i]}/complete`, { method: 'POST', headers: H });
+  }
+  return steady(`/api/entries/${d.id}/finish`, { method: 'POST', headers: { ...H, ...A } });
+}
+
 let uploading = false;
 addEventListener('beforeunload', e => { if (uploading) e.preventDefault(); });
 function bindForm(form, done) {
@@ -119,23 +141,7 @@ function bindForm(form, done) {
     uploading = true; btn.disabled = true; bar.hidden = !files.length; bar.removeAttribute('value');
     try {
       say(files.length ? 'Подготвяме файловете…' : 'Изпращаме…');
-      const ready = [];
-      for (const f of files) ready.push(await prepare(f));
-      const total = ready.reduce((a, f) => a + f.blob.size, 0) || 1;
-      const d = await call('/api/entries', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...data, category: cat, files: ready.map(f => ({ type: f.type, size: f.blob.size })) }) });
-      const H = { 'x-token': d.token };
-      let sent = 0;
-      if (files.length) say('Качваме. Моля, не затваряй страницата.');
-      for (let i = 0; i < ready.length; i++) {
-        const b = ready[i].blob;
-        for (let n = 1, o = 0; o < b.size; n++, o += d.part) {
-          const piece = b.slice(o, o + d.part);
-          await steady(`/api/files/${d.files[i]}/parts/${n}`, { method: 'PUT', headers: H, body: piece });
-          sent += piece.size; bar.value = sent / total;
-        }
-        await steady(`/api/files/${d.files[i]}/complete`, { method: 'POST', headers: H });
-      }
-      const r = await steady(`/api/entries/${d.id}/finish`, { method: 'POST', headers: form.id === 'add' && admin() ? { ...H, authorization: 'Bearer ' + admin() } : H });
+      const r = await upload({ ...data, category: cat }, files, bar, say, form.id === 'add');
       const name = data.name; form.reset(); form.elements.name.value = name; chosen = []; draw();
       say(r.status === 'approved' ? 'Готово. Вече е на сайта.' : 'Благодарим ти. Ще се появи, след като семейството го одобри.');
       if (done) done(r.status);
@@ -148,6 +154,21 @@ if ($('#stories')) {
   const FIRST = { f: { src: 'portrait.jpg', type: 'image/jpeg' }, e: { name: 'семейството', caption: 'Край морето' } };
   let album = [FIRST];
   $('#first').onclick = () => { reel = album; present(0); $('#view').showModal(); };
+  let texts = {}, posts = [];
+  const drawLetters = () => {
+    $('#letters').replaceChildren();
+    for (const k in FAMILY) {
+      const mine = posts.filter(e => e.letter === k).flatMap(e => e.files.map(f => ({ f, e })));
+      if (!texts[k] && !mine.length) continue;
+      const a = el('article', 'family-letter');
+      a.append(el('h3', '', FAMILY[k]));
+      if (texts[k]) a.append(el('p', 'say', texts[k]));
+      if (mine.length) { const p = el('div', 'pics' + (mine.length > 1 ? ' many' : '')); mine.forEach(r => p.append(thumb(r.f, r.e, mine))); a.append(p); }
+      if (texts[k]) a.append(el('b', '', FAMILY[k]));
+      $('#letters').append(a);
+    }
+    $('#family').hidden = !$('#letters').children.length;
+  };
   const load = async () => {
     const all = []; let before = '', more = true;
     try { while (more) { const d = await steady('/api/entries?before=' + before); all.push(...d.entries); more = d.more && d.entries.length; before = d.entries.at(-1)?.created; } }
@@ -156,6 +177,7 @@ if ($('#stories')) {
     for (const id of ['#photos', '#wall', '#sayings', '#lessons', '#linkList']) $(id).replaceChildren();
     for (const e of all) {
       for (const f of e.files) { album.push({ f, e }); $('#photos').append(thumb(f, e, album)); }
+      if (e.letter) continue; // shown with the family letter
       if (e.category === 'link') {
         const s = el('article', 'story');
         if (e.description) s.append(el('h3', '', e.description));
@@ -172,15 +194,13 @@ if ($('#stories')) {
         $('#wall').append(s);
       }
     }
+    posts = all.filter(e => e.letter).reverse(); drawLetters();
     if ($('#state').textContent === 'Зареждане…') $('#state').textContent = 'Все още няма публикувани спомени. Тук ще съберем вашите истински истории за Тини.';
     $('#state').hidden = !!$('#wall').children.length;
     $('#noWisdom').hidden = !!($('#sayings').children.length + $('#lessons').children.length);
     $('#links').hidden = !$('#linkList').children.length;
   };
   load();
-  steady('/api/letters').then(d => {
-    for (const k in FAMILY) if (d[k]) { const a = el('article', 'family-letter'); a.append(el('h3', '', FAMILY[k]), el('p', 'say', d[k]), el('b', '', FAMILY[k])); $('#letters').append(a); }
-    $('#family').hidden = !$('#letters').children.length;
-  }, () => {});
+  steady('/api/letters').then(d => { texts = d; drawLetters(); }, () => {});
   document.querySelectorAll('[data-send]').forEach(f => bindForm(f, s => { if (s === 'approved') load(); }));
 }

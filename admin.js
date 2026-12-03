@@ -5,13 +5,25 @@ async function letters() {
   if (lettersReady) return;
   lettersReady = true;
   for (const k in FAMILY) {
-    const f = el('form'), l = el('label', '', FAMILY[k]), t = el('textarea'), b = el('button', 'btn', 'Запази'), m = el('p', 'msg');
-    t.maxLength = 8000; t.value = d[k] || ''; m.setAttribute('role', 'status'); l.append(t); f.append(l, m, b);
+    const f = el('form'), l = el('label', '', FAMILY[k]), t = el('textarea'), b = el('button', 'btn', 'Запази'), pk = el('label', 'pick', 'Добави снимки или видеа към посланието'), inp = el('input', 'files'), ch = el('p', 'note'), bar = el('progress'), m = el('p', 'msg');
+    t.maxLength = 8000; t.value = d[k] || ''; m.setAttribute('role', 'status'); l.append(t);
+    inp.type = 'file'; inp.multiple = true; inp.accept = $('#add .files').accept; bar.max = 1; bar.hidden = true; pk.append(inp);
+    inp.onchange = () => { ch.textContent = inp.files.length ? 'Избрани: ' + [...inp.files].map(x => x.name).join(', ') : ''; };
+    f.append(l, pk, ch, bar, m, b);
     f.onsubmit = async ev => {
-      ev.preventDefault(); b.disabled = true; m.className = 'msg'; m.textContent = 'Запазваме…';
-      try { await call('/api/admin/letters/' + k, { method: 'POST', headers: auth(), body: JSON.stringify({ text: t.value }) }); m.textContent = t.value.trim() ? 'Запазено. Вече е на сайта.' : 'Запазено. Полето е празно и не се показва.'; }
+      ev.preventDefault();
+      if (uploading) return;
+      uploading = true; b.disabled = true; m.className = 'msg'; m.textContent = 'Запазваме…';
+      try { await call('/api/admin/letters/' + k, { method: 'POST', headers: auth(), body: JSON.stringify({ text: t.value }) });
+        const files = [...inp.files];
+        if (files.length) {
+          bar.hidden = false; bar.removeAttribute('value');
+          await upload({ name: { robi: 'Роби', stefi: 'Стефи', rumen: 'Румен' }[k], letter: k }, files, bar, x => { m.textContent = x; }, true);
+          inp.value = ''; ch.textContent = ''; show();
+        }
+        m.textContent = files.length ? 'Готово. Вече е на сайта.' : t.value.trim() ? 'Запазено. Вече е на сайта.' : 'Запазено. Полето е празно и не се показва.'; }
       catch (x) { m.className = 'msg err'; m.textContent = x.status === 401 ? 'Влез отново с паролата. Първо копирай текста си.' : x.message; }
-      b.disabled = false;
+      uploading = false; b.disabled = false; bar.hidden = true;
     };
     $('#famForms').append(f);
   }
