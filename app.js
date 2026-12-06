@@ -79,17 +79,19 @@ async function prepare(f) {
   }
   if (type === 'image/gif') return { blob: f, type };
   const u = URL.createObjectURL(f);
+  const c = document.createElement('canvas');
   try {
     const i = new Image(); i.src = u; await i.decode();
-    const k = Math.min(1, 2200 / Math.max(i.naturalWidth, i.naturalHeight));
-    const c = document.createElement('canvas');
+    const k = Math.min(1, 1800 / Math.max(i.naturalWidth, i.naturalHeight));
     c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k);
     const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(i, 0, 0, c.width, c.height);
-    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .87));
+    i.src = '';
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .85));
     if (!blob) throw 0;
     return { blob, type: 'image/jpeg' };
   } catch { throw new Error(`Не успяхме да отворим „${f.name}“. Опитайте с JPG снимка.`); }
-  finally { URL.revokeObjectURL(u); }
+  // Phones crash the page when old canvases pile up, so each one is emptied at once.
+  finally { c.width = c.height = 0; URL.revokeObjectURL(u); }
 }
 
 
@@ -129,6 +131,20 @@ function bindForm(form, done) {
       li.append(x); return li;
     }));
   };
+  // A phone may reload the page while its photo picker is open; what was typed comes back.
+  const key = 'draft:' + (form.id || form.dataset.category || 'share');
+  let back = false;
+  try { const d = JSON.parse(localStorage.getItem(key) || '{}'); for (const k in d) if (d[k] && form.elements[k] && !form.elements[k].value) { form.elements[k].value = d[k]; if (k !== 'name') back = true; } } catch {}
+  const keep = () => { try { localStorage.setItem(key, JSON.stringify(Object.fromEntries([...new FormData(form)].filter(([, v]) => typeof v === 'string')))); } catch {} };
+  form.addEventListener('input', keep);
+  if (input) input.addEventListener('click', keep);
+  if (back) {
+    say(input ? 'Текстът ти е запазен. Ако си избрал снимки, избери ги отново и натисни „Изпрати“.' : 'Текстът ти е запазен. Натисни „Изпрати“.');
+    const d = form.closest('details'); if (d) d.open = true;
+    const go = () => form.scrollIntoView({ block: 'start' });
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    setTimeout(go, 600); addEventListener('load', () => setTimeout(go, 300));
+  }
   if (input) input.onchange = () => { chosen = [...chosen, ...input.files]; input.value = ''; draw(); };
   form.onsubmit = async ev => {
     ev.preventDefault();
@@ -142,7 +158,7 @@ function bindForm(form, done) {
     try {
       say(files.length ? 'Подготвяме файловете…' : 'Изпращаме…');
       const r = await upload({ ...data, category: cat }, files, bar, say, form.id === 'add');
-      const name = data.name; form.reset(); form.elements.name.value = name; chosen = []; draw();
+      const name = data.name; form.reset(); try { localStorage.removeItem(key); } catch {} form.elements.name.value = name; chosen = []; draw();
       say(r.status === 'approved' ? 'Готово. Вече е на сайта.' : 'Благодарим ти. Ще се появи, след като семейството го одобри.');
       if (done) done(r.status);
     } catch (e) { say(e.message, true); }
